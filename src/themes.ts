@@ -1,7 +1,6 @@
 export interface ThemeStyle {
   id: string;
   name: string;
-  nameEnglish: string;
   emoji: string;
   previewColor: string;
   primary: string;
@@ -23,7 +22,6 @@ export const THEMES: Record<string, ThemeStyle> = {
   rose: {
     id: 'rose',
     name: '小红书经典红',
-    nameEnglish: 'Classic Red',
     emoji: '📕',
     previewColor: '#FF2442',
     primary: '#FF2442',
@@ -43,7 +41,6 @@ export const THEMES: Record<string, ThemeStyle> = {
   cream: {
     id: 'cream',
     name: '暖调奶油咖',
-    nameEnglish: 'Warm Cream',
     emoji: '☕',
     previewColor: '#D97706',
     primary: '#D97706',
@@ -63,7 +60,6 @@ export const THEMES: Record<string, ThemeStyle> = {
   dark: {
     id: 'dark',
     name: '极客硬核黑',
-    nameEnglish: 'Tech Black',
     emoji: '⚡',
     previewColor: '#38BDF8',
     primary: '#38BDF8',
@@ -83,7 +79,6 @@ export const THEMES: Record<string, ThemeStyle> = {
   mint: {
     id: 'mint',
     name: '薄荷清新绿',
-    nameEnglish: 'Mint Green',
     emoji: '🌿',
     previewColor: '#10B981',
     primary: '#059669',
@@ -103,7 +98,6 @@ export const THEMES: Record<string, ThemeStyle> = {
   ocean: {
     id: 'ocean',
     name: '冰川专业蓝',
-    nameEnglish: 'Glacier Blue',
     emoji: '❄️',
     previewColor: '#2563EB',
     primary: '#2563EB',
@@ -123,7 +117,6 @@ export const THEMES: Record<string, ThemeStyle> = {
   lavender: {
     id: 'lavender',
     name: '优雅暮色紫',
-    nameEnglish: 'Twilight Purple',
     emoji: '🔮',
     previewColor: '#8B5CF6',
     primary: '#7C3AED',

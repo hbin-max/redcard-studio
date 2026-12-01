@@ -1,8 +1,7 @@
 import type { CardModel, CardType, GenerationConfig, PostCopy, ReferenceImage } from '../types';
 import { completionResponse, onlineDeck } from './onlineSchema.ts';
 
-type GenerationNotice = { notice?: string; noticeEnglish?: string };
-type GenerationResult = { copy: PostCopy; cards: CardModel[] } & GenerationNotice;
+type GenerationResult = { copy: PostCopy; cards: CardModel[]; notice?: string };
 let nextCardNumber = 0;
 
 export function newCardId() {
@@ -17,20 +16,11 @@ function getReferenceImage(config: GenerationConfig, images: ReferenceImage[]) {
   return images.find(image => image.id === config.selectedImageId) ?? images[0];
 }
 
-function fallbackNotice(error: unknown): Required<GenerationNotice> {
-  if (error instanceof DOMException && error.name === 'TimeoutError') {
-    return { notice: '模型请求超时，已使用本地模板。', noticeEnglish: 'The model request timed out. Used offline templates.' };
-  }
-  if (error instanceof Error && /^HTTP \d+$/.test(error.message)) {
-    return {
-      notice: `在线生成失败（${error.message}），已使用本地模板。`,
-      noticeEnglish: `Online generation failed (${error.message}). Used offline templates.`,
-    };
-  }
-  if (error instanceof TypeError) {
-    return { notice: '无法连接模型接口，请检查接口地址和网络。已使用本地模板。', noticeEnglish: 'Could not reach the model API. Check its address and your connection. Used offline templates.' };
-  }
-  return { notice: '模型返回的数据无法读取，已使用本地模板。', noticeEnglish: 'Could not read the model response. Used offline templates.' };
+function fallbackNotice(error: unknown) {
+  if (error instanceof DOMException && error.name === 'TimeoutError') return '模型请求超时，已使用本地模板。';
+  if (error instanceof Error && /^HTTP \d+$/.test(error.message)) return `在线生成失败（${error.message}），已使用本地模板。`;
+  if (error instanceof TypeError) return '无法连接模型接口，请检查接口地址和网络。已使用本地模板。';
+  return '模型返回的数据无法读取，已使用本地模板。';
 }
 
 /**
@@ -46,7 +36,7 @@ export async function generateXiaohongshuContent(
     try {
       return await callOnlineLLM(config, referenceImages, offline.cards.map(card => card.type));
     } catch (error) {
-      return { ...offline, ...fallbackNotice(error) };
+      return { ...offline, notice: fallbackNotice(error) };
     }
   }
   return offline;
@@ -60,8 +50,8 @@ export async function regenerateSingleCard(
   card: CardModel,
   config: GenerationConfig,
   referenceImages: ReferenceImage[]
-): Promise<{ card: CardModel } & GenerationNotice> {
-  let notice: GenerationNotice = {};
+): Promise<{ card: CardModel; notice?: string }> {
+  let notice: string | undefined;
   let replacement: CardModel | undefined;
   if (config.apiKey?.trim()) {
     try {
@@ -77,7 +67,7 @@ export async function regenerateSingleCard(
       ?? createNewCardTemplate(card.type, card.pageNum - 1, config, card.heroImage);
   }
 
-  return { card: { ...replacement, id: card.id, pageNum: card.pageNum, totalPages: card.totalPages }, ...notice };
+  return { card: { ...replacement, id: card.id, pageNum: card.pageNum, totalPages: card.totalPages }, notice };
 }
 
 /**

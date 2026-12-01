@@ -1,18 +1,18 @@
-import type { Translate } from '../i18n';
 import React, { useState } from 'react';
+import { useTranslate } from '../language';
 import type { PostCopy } from '../types';
 import type { UiTheme } from '../uiThemes';
 import { copyToClipboard } from '../utils/exportHelper';
 import { Copy, Check, Sparkles, Hash, Edit3 } from 'lucide-react';
 
 interface CopywritingSectionProps {
-  t: Translate;
   copy: PostCopy;
   onUpdateCopy: (updated: PostCopy) => void;
   uiTheme: UiTheme;
 }
 
-export const CopywritingSection: React.FC<CopywritingSectionProps> = ({ t, copy, onUpdateCopy, uiTheme }) => {
+export const CopywritingSection: React.FC<CopywritingSectionProps> = ({ copy, onUpdateCopy, uiTheme }) => {
+  const t = useTranslate();
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const [isEditingBody, setIsEditingBody] = useState(false);
 
@@ -61,7 +61,7 @@ export const CopywritingSection: React.FC<CopywritingSectionProps> = ({ t, copy,
           >
             <Sparkles className="w-4 h-4" />
           </span>
-          <h3 className="font-bold text-sm" style={{ color: colors.text }}>{t("小红书爆款文案", "Xiaohongshu post copy")}</h3>
+          <h3 className="font-bold text-sm" style={{ color: colors.text }}>{t("小红书爆款文案")}</h3>
         </div>
 
         <button
@@ -75,17 +75,17 @@ export const CopywritingSection: React.FC<CopywritingSectionProps> = ({ t, copy,
           {copyStatus === 'copied' ? (
             <>
               <Check className="w-3.5 h-3.5" />
-              <span>{t("已复制全文", "Copied")}</span>
+              <span>{t("已复制全文")}</span>
             </>
           ) : (
             <>
               <Copy className="w-3.5 h-3.5" />
-              <span>{t("复制发布文案", "Copy post")}</span>
+              <span>{t("复制发布文案")}</span>
             </>
           )}
         </button>
       </div>
-      {copyStatus === 'error' && <p role="status" className="text-xs" style={{ color: colors.textSecondary }}>{t("复制失败，可手动选中文案复制。", "Copy failed. Select and copy the text manually.")}</p>}
+      {copyStatus === 'error' && <p role="status" className="text-xs" style={{ color: colors.textSecondary }}>{t("复制失败，可手动选中文案复制。")}</p>}
 
       {/* 1. 3套备选爆款标题选择器 */}
       <div>
@@ -93,15 +93,15 @@ export const CopywritingSection: React.FC<CopywritingSectionProps> = ({ t, copy,
           className="text-xs font-semibold mb-2 block flex items-center justify-between"
           style={{ color: colors.textSecondary }}
         >
-          <span>{t("🎯 爆款标题库 (点击切换)", "🎯 Title options")}</span>
+          <span>{t("🎯 爆款标题库 (点击切换)")}</span>
           <span className="text-[11px]" style={{ color: colors.textMuted }}>
-            {t(`已选第 ${copy.selectedTitleIndex + 1} 种`, `Selected option ${copy.selectedTitleIndex + 1}`)}
+            {t('已选第 {0} 种', copy.selectedTitleIndex + 1)}
           </span>
         </label>
         <div className="space-y-2">
           {copy.titles.map((title, idx) => {
             const isSelected = copy.selectedTitleIndex === idx;
-            const styleLabels = [t('💥 痛点反差型', "💥 Pain point"), t('🔬 深度测评型', "🔬 In-depth review"), t('📋 干货利益型', "📋 Practical benefits")];
+            const styleLabels = [t("💥 痛点反差型"), t("🔬 深度测评型"), t("📋 干货利益型")];
             return (
               <div
                 key={idx}
@@ -121,7 +121,7 @@ export const CopywritingSection: React.FC<CopywritingSectionProps> = ({ t, copy,
                     color: isSelected ? '#FFFFFF' : colors.textMuted
                   }}
                 >
-                  {styleLabels[idx] || t(`方案 ${idx + 1}`, `Option ${idx + 1}`)}
+                  {styleLabels[idx] || t("方案 {0}", idx + 1)}
                 </span>
                 <span className="flex-1 leading-snug">{title}</span>
                 {isSelected && (
@@ -139,14 +139,14 @@ export const CopywritingSection: React.FC<CopywritingSectionProps> = ({ t, copy,
           className="flex items-center justify-between text-xs font-semibold mb-1.5"
           style={{ color: colors.textSecondary }}
         >
-          <span>{t("📝 笔记正文 (已格式化排版)", "📝 Post body")}</span>
+          <span>{t("📝 笔记正文 (已格式化排版)")}</span>
           <button
             onClick={() => setIsEditingBody(!isEditingBody)}
             className="flex items-center gap-1 text-[11px] hover:underline"
             style={{ color: colors.accent }}
           >
             <Edit3 className="w-3 h-3" />
-            <span>{isEditingBody ? t('完成编辑', "Done editing") : t('直接修改', "Edit")}</span>
+            <span>{isEditingBody ? t("完成编辑") : t("直接修改")}</span>
           </button>
         </div>
 
@@ -185,7 +185,7 @@ export const CopywritingSection: React.FC<CopywritingSectionProps> = ({ t, copy,
           style={{ color: colors.textSecondary }}
         >
           <Hash className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-          <span>{t("推荐热门标签 (Tags)", "Suggested tags")}</span>
+          <span>{t("推荐热门标签 (Tags)")}</span>
         </label>
         <div className="flex flex-wrap gap-1.5">
           {copy.tags.map((tag, idx) => (

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { localizeOperationMessage, useLanguage, useTranslate } from './language';
 import { flushSync } from 'react-dom';
-import { languageStorageKey, readLanguage, type Language, type LocalizedText, type Translate } from './i18n';
 import type { CardModel, CardType, GenerationConfig, PostCopy, ReferenceImage } from './types';
 import { UI_THEMES, type UiTheme } from './uiThemes';
 import { generateXiaohongshuContent, regenerateSingleCard, createNewCardTemplate, newCardId, referenceImageSource } from './services/aiGenerator';
@@ -28,8 +28,8 @@ import {
 } from 'lucide-react';
 
 export default function App() {
-  const [language, setLanguage] = useState<Language>(readLanguage);
-  const t: Translate = (chinese, english) => language === 'en' ? english : chinese;
+  const { language, setLanguage } = useLanguage();
+  const t = useTranslate();
   const [config, setConfig] = useState<GenerationConfig>({
     topic: 'iPhone 16 与 15 深度测评对比',
     details: '侧重日常续航、发热温控与手感，给出明确避坑建议和红黑榜清单',
@@ -66,24 +66,12 @@ export default function App() {
   const [viewMode, setViewMode] = useState<'focus' | 'grid'>('focus');
   const [isGenerating, setIsGenerating] = useState(false);
   const [regeneratingCardId, setRegeneratingCardId] = useState<string | null>(null);
-  const [exportProgress, setExportProgress] = useState<LocalizedText | null>(null);
+  const [exportProgress, setExportProgress] = useState<true | { current: number; total: number } | null>(null);
   const [exportCards, setExportCards] = useState<CardModel[]>([]);
-  const [operationMessage, setOperationMessage] = useState<LocalizedText | null>(null);
+  const [operationMessage, setOperationMessage] = useState('');
   const generationInProgress = useRef(false);
   const regenerationInProgress = useRef(false);
   const draggedCardId = useRef<string | null>(null);
-
-  useEffect(() => {
-    document.documentElement.lang = language;
-    document.title = language === 'en'
-      ? 'Xiaohongshu Carousel Studio - RedCard Studio'
-      : '小红书干货/测评图文生成器 - RedCard Studio';
-    try {
-      localStorage.setItem(languageStorageKey, language);
-    } catch {
-      // The current session can still switch languages without storage.
-    }
-  }, [language]);
 
   useEffect(() => {
     handleGenerate();
@@ -134,16 +122,16 @@ export default function App() {
     if (generationInProgress.current || regenerationInProgress.current) return;
     generationInProgress.current = true;
     setIsGenerating(true);
-    setOperationMessage(null);
+    setOperationMessage('');
     try {
       const result = await generateXiaohongshuContent(config, referenceImages);
       setCopy(result.copy);
       setCards(result.cards);
       setActiveCardIndex(0);
-      setOperationMessage(result.notice ? [result.notice, result.noticeEnglish ?? result.notice] : null);
+      setOperationMessage(result.notice ?? '');
     } catch (err) {
       console.error('生成失败:', err);
-      setOperationMessage(['生成失败，请重试。', 'Generation failed. Try again.']);
+      setOperationMessage('生成失败，请重试。');
     } finally {
       generationInProgress.current = false;
       setIsGenerating(false);
@@ -262,18 +250,18 @@ export default function App() {
     const target = cards.find(c => c.id === cardId);
     if (!target || generationInProgress.current || regenerationInProgress.current) return;
     regenerationInProgress.current = true;
-    setOperationMessage(null);
+    setOperationMessage('');
     setRegeneratingCardId(cardId);
     try {
-      const { card, notice, noticeEnglish } = await regenerateSingleCard(target, config, referenceImages);
+      const { card, notice } = await regenerateSingleCard(target, config, referenceImages);
       setCards(prev => prev.map(c => c.id === cardId ? {
         ...card, pageNum: c.pageNum, totalPages: c.totalPages, theme: c.theme, footerAuthor: c.footerAuthor,
         heroImage: c.heroImage, heroReferenceId: c.heroReferenceId,
       } : c));
-      setOperationMessage(notice ? [notice, noticeEnglish ?? notice] : null);
+      setOperationMessage(notice ?? '');
     } catch (err) {
       console.error('单卡重生失败:', err);
-      setOperationMessage(['这张卡片重新生成失败，请重试。', 'Could not regenerate this card. Try again.']);
+      setOperationMessage('这张卡片重新生成失败，请重试。');
     } finally {
       regenerationInProgress.current = false;
       setRegeneratingCardId(null);
@@ -284,13 +272,13 @@ export default function App() {
   const handleExportSingle = async () => {
     const current = cards[activeCardIndex];
     if (!current || exportCards.length > 0) return;
-    setOperationMessage(null);
+    setOperationMessage('');
     flushSync(() => setExportCards([current]));
     try {
-      await exportCardAsPng(current.id, `小红书卡片_P${activeCardIndex + 1}_${current.title.slice(0, 10)}`);
+      await exportCardAsPng(current.id, t("小红书卡片_P{0}_{1}", activeCardIndex + 1, current.title.slice(0, 10)));
     } catch (err) {
       console.error('单张导出失败:', err);
-      setOperationMessage(['图片导出失败，请重试。', 'Could not export the image. Try again.']);
+      setOperationMessage('图片导出失败，请重试。');
     } finally {
       setExportCards([]);
     }
@@ -299,16 +287,16 @@ export default function App() {
   // 批量打包 ZIP
   const handleExportZip = async () => {
     if (cards.length === 0 || exportCards.length > 0) return;
-    setOperationMessage(null);
+    setOperationMessage('');
     flushSync(() => setExportCards(cards));
-    setExportProgress(['正在打包渲染中...', 'Preparing ZIP…']);
+    setExportProgress(true);
     try {
       await exportAllCardsAsZip(cards, config.topic, (curr, total) => {
-        setExportProgress([`正在渲染第 ${curr}/${total} 张高清卡片...`, `Rendering card ${curr} of ${total}…`]);
-      });
+        setExportProgress({ current: curr, total });
+      }, { prefix: t('小红书图文'), untitled: t('未命名') });
     } catch (err) {
       console.error('打包下载失败:', err);
-      setOperationMessage(['ZIP 导出失败，请重试。', 'Could not export the ZIP file. Try again.']);
+      setOperationMessage('ZIP 导出失败，请重试。');
     } finally {
       setExportProgress(null);
       setExportCards([]);
@@ -332,14 +320,14 @@ export default function App() {
   };
 
   const newCardTypeOptions: { type: CardType; label: string; desc: string; icon: string }[] = [
-    { type: 'cover', label: t('封面卡', "Cover card"), desc: t('主题标题与参考图片', "Topic title and reference image"), icon: '📕' },
-    { type: 'radar', label: t('📊 五维雷达评分卡', "Five-axis radar chart"), desc: t('纯矢量多边形综合打分', "Compare scores across five dimensions"), icon: '📊' },
-    { type: 'ingredient', label: t('💄 美妆成分分析卡', "Ingredient analysis"), desc: t('活性物配比与安全信号灯', "Active ingredients and safety indicators"), icon: '🧪' },
-    { type: 'quote', label: t('📖 读书思维金句卡', "Book quote"), desc: t('大字原著金句与三层认知框架', "A featured quote with three takeaways"), icon: '📖' },
-    { type: 'comparison', label: t('⚖️ 核心参数对决卡', "Side-by-side comparison"), desc: t('双栏高亮PK对比表格', "Highlight differences in a two-column table"), icon: '⚖️' },
-    { type: 'detail', label: t('🔍 关键细节拆解卡', "Key details"), desc: t('警示提示框与三大避坑要点', "A warning and three points to check"), icon: '🔍' },
-    { type: 'verdict', label: t('🎯 选购决策红黑榜', "Buying verdict"), desc: t('闭眼入 vs 劝退组对照表', "Who should buy and who should skip"), icon: '🎯' },
-    { type: 'outro', label: t('📌 互动课代表结语卡', "Wrap-up card"), desc: t('终极行动清单与点赞引导', "Action checklist and discussion prompt"), icon: '📌' },
+    { type: 'cover', label: t("封面卡"), desc: t("主题标题与参考图片"), icon: '📕' },
+    { type: 'radar', label: t("📊 五维雷达评分卡"), desc: t("纯矢量多边形综合打分"), icon: '📊' },
+    { type: 'ingredient', label: t("💄 美妆成分分析卡"), desc: t("活性物配比与安全信号灯"), icon: '🧪' },
+    { type: 'quote', label: t("📖 读书思维金句卡"), desc: t("大字原著金句与三层认知框架"), icon: '📖' },
+    { type: 'comparison', label: t("⚖️ 核心参数对决卡"), desc: t("双栏高亮PK对比表格"), icon: '⚖️' },
+    { type: 'detail', label: t("🔍 关键细节拆解卡"), desc: t("警示提示框与三大避坑要点"), icon: '🔍' },
+    { type: 'verdict', label: t("🎯 选购决策红黑榜"), desc: t("闭眼入 vs 劝退组对照表"), icon: '🎯' },
+    { type: 'outro', label: t("📌 互动课代表结语卡"), desc: t("终极行动清单与点赞引导"), icon: '📌' },
   ];
 
   return (
@@ -352,9 +340,6 @@ export default function App() {
     >
       {/* 左侧控制栏 */}
       <Sidebar
-        t={t}
-        language={language}
-        onChangeLanguage={setLanguage}
         config={config}
         onChangeConfig={handleConfigChange}
         referenceImages={referenceImages}
@@ -378,10 +363,10 @@ export default function App() {
             borderBottomStyle: 'solid',
           }}
         >
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-3">
             <span className="text-xs font-bold flex items-center gap-1.5" style={{ color: colors.text }}>
               <Sparkles className="w-4 h-4" style={{ color: colors.accent }} />
-              <span>{t(`3:4 比例画布 (${cards.length} 页)`, `3:4 canvas (${cards.length} ${cards.length === 1 ? "page" : "pages"})`)}</span>
+              <span>{t('3:4 比例画布 ({0} 页)', cards.length)}</span>
             </span>
 
             {/* 新增卡片下拉菜单 */}
@@ -396,7 +381,7 @@ export default function App() {
                 }}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>{t("添加新卡片", "Add card")}</span>
+                <span>{t("添加新卡片")}</span>
               </button>
 
               {showAddCardMenu && (
@@ -409,7 +394,7 @@ export default function App() {
                   }}
                 >
                   <div className="text-[10px] font-bold px-2.5 py-1 text-slate-400 border-b border-slate-700/40">
-                    {t("选择要插入的卡片模板", "Choose a card template")}
+                    {t("选择要插入的卡片模板")}
                   </div>
                   {newCardTypeOptions.map((opt) => (
                     <div
@@ -437,11 +422,11 @@ export default function App() {
               }}
             >
               <Info className="w-3.5 h-3.5" />
-              <span>{t("平铺全览支持拖动排序", "Drag to reorder in grid view")}</span>
+              <span>{t("平铺全览支持拖动排序")}</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             {/* 跨端下载/安装应用按钮 */}
             <button
               onClick={() => setShowInstallModal(true)}
@@ -451,10 +436,10 @@ export default function App() {
                 borderColor: colors.accent,
                 color: colors.accent
               }}
-              title={t("下载客户端 / 跨端安装 (Windows / Mac / 移动端)", "Download or install for Windows, Mac, or mobile")}
+              title={t("下载客户端 / 跨端安装 (Windows / Mac / 移动端)")}
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t("下载客户端 / 跨端安装", "Download and install")}</span>
+              <span className="hidden sm:inline">{t("下载客户端 / 跨端安装")}</span>
             </button>
 
             {/* 界面配色选择器 */}
@@ -469,7 +454,7 @@ export default function App() {
                 }}
               >
                 <Palette className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-                <span>{t("界面配色:", "Theme:")} {t(currentUiTheme.name, currentUiTheme.nameEnglish)}</span>
+                <span>{t('界面配色: {0}', t(currentUiTheme.name))}</span>
               </button>
 
               {showThemePicker && (
@@ -482,7 +467,7 @@ export default function App() {
                   }}
                 >
                   <div className="text-[11px] font-bold px-2.5 py-1.5 mb-1 border-b" style={{ borderColor: colors.border, color: colors.textMuted }}>
-                    {t("切换应用界面配色方案", "Choose an interface theme")}
+                    {t("切换应用界面配色方案")}
                   </div>
                   {Object.values(UI_THEMES).map((th) => {
                     const isSelected = th.id === uiThemeKey;
@@ -505,7 +490,7 @@ export default function App() {
                               borderColor: th.colors.borderSubtle
                             }}
                           />
-                          <span>{th.emoji} {t(th.name, th.nameEnglish)}</span>
+                          <span>{th.emoji} {t(th.name)}</span>
                         </div>
                         {isSelected && <Check className="w-4 h-4 shrink-0" style={{ color: colors.accent }} />}
                       </div>
@@ -514,6 +499,18 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            <select
+              aria-label={t('界面语言')}
+              title={t('界面语言')}
+              value={language}
+              onChange={event => setLanguage(event.target.value === 'en' ? 'en' : 'zh-CN')}
+              className="rounded-xl border px-2.5 py-1.5 text-xs font-semibold"
+              style={{ backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }}
+            >
+              <option value="zh-CN" lang="zh-CN">中文</option>
+              <option value="en" lang="en">English</option>
+            </select>
 
             {/* 视图切换 */}
             <div
@@ -531,7 +528,7 @@ export default function App() {
                 }}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>{t("焦点轮播", "Focus")}</span>
+                <span>{t("焦点轮播")}</span>
               </button>
               <button
                 onClick={() => setViewMode('grid')}
@@ -544,7 +541,7 @@ export default function App() {
                 }}
               >
                 <Grid className="w-3.5 h-3.5" />
-                <span>{t("平铺全览", "Grid")}</span>
+                <span>{t("平铺全览")}</span>
               </button>
             </div>
 
@@ -558,10 +555,10 @@ export default function App() {
                 borderColor: colors.border,
                 color: colors.textSecondary
               }}
-              title={t("下载当前卡片高清图", "Download the current card as a high-resolution image")}
+              title={t("下载当前卡片高清图")}
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t("导出单张", "Export image")}</span>
+              <span className="hidden sm:inline">{t("导出单张")}</span>
             </button>
 
             {/* 一键打包 ZIP 下载 */}
@@ -575,14 +572,16 @@ export default function App() {
               }}
             >
               <Archive className="w-3.5 h-3.5" />
-              <span>{exportProgress ? t(...exportProgress) : t(`打包 ${cards.length} 张卡片 (ZIP)`, `Export ${cards.length} cards (ZIP)`)}</span>
+              <span>{exportProgress === true ? t('正在打包渲染中...') : exportProgress
+                ? t('正在渲染第 {0}/{1} 张高清卡片...', exportProgress.current, exportProgress.total)
+                : t('打包 {0} 张卡片 (ZIP)', cards.length)}</span>
             </button>
           </div>
         </header>
 
         {operationMessage && (
           <p role="status" className="px-4 py-2 shrink-0 text-sm" style={{ color: colors.textSecondary }}>
-            {t(...operationMessage)}
+            {localizeOperationMessage(t, operationMessage)}
           </p>
         )}
 
@@ -604,12 +603,11 @@ export default function App() {
                     {regeneratingCardId === cards[activeCardIndex].id && (
                       <div className="absolute inset-0 z-40 bg-slate-900/60 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center text-white text-xs gap-2">
                         <RefreshCw className="w-6 h-6 animate-spin text-red-500" />
-                        <span>{t("正在局部重新生成此卡片...", "Regenerating this card…")}</span>
+                        <span>{t("正在局部重新生成此卡片...")}</span>
                       </div>
                     )}
 
                     <CardView
-                      t={t}
                       key={cards[activeCardIndex].id}
                       card={cards[activeCardIndex]}
                       index={activeCardIndex}
@@ -625,7 +623,6 @@ export default function App() {
                     {/* 左右翻页按钮 */}
                     {activeCardIndex > 0 && (
                       <button
-                        aria-label={t("上一张卡片", "Previous card")}
                         onClick={() => setActiveCardIndex(prev => prev - 1)}
                         className="absolute -left-5 top-1/2 -translate-y-1/2 p-2 rounded-full border shadow-xl transition"
                         style={{
@@ -639,7 +636,6 @@ export default function App() {
                     )}
                     {activeCardIndex < cards.length - 1 && (
                       <button
-                        aria-label={t("下一张卡片", "Next card")}
                         onClick={() => setActiveCardIndex(prev => prev + 1)}
                         className="absolute -right-5 top-1/2 -translate-y-1/2 p-2 rounded-full border shadow-xl transition"
                         style={{
@@ -668,7 +664,7 @@ export default function App() {
                       >
                         <span>P{idx + 1}</span>
                         <span className="text-[10px] opacity-80">
-                          {c.type === 'cover' ? t('封面', "Cover") : c.type === 'radar' ? t('雷达', "Radar") : c.type === 'ingredient' ? t('成分', "Ingredients") : c.type === 'quote' ? t('金句', "Quote") : c.type === 'comparison' ? t('对决', "Comparison") : c.type === 'detail' ? t('要点', "Details") : c.type === 'verdict' ? t('决策', "Verdict") : t('结语', "Wrap-up")}
+                          {c.type === 'cover' ? t("封面") : c.type === 'radar' ? t("雷达") : c.type === 'ingredient' ? t("成分") : c.type === 'quote' ? t("金句") : c.type === 'comparison' ? t("对决") : c.type === 'detail' ? t("要点") : c.type === 'verdict' ? t("决策") : t("结语")}
                         </span>
                       </button>
                     ))}
@@ -681,10 +677,10 @@ export default function App() {
                         borderColor: colors.accent,
                         color: colors.accent
                       }}
-                      title={t("插入新卡片", "Insert a new card")}
+                      title={t("插入新卡片")}
                     >
                       <Plus className="w-3 h-3" />
-                      <span>{t("加页", "Add")}</span>
+                      <span>{t("加页")}</span>
                     </button>
                   </div>
                 </div>
@@ -713,7 +709,6 @@ export default function App() {
                       }}
                     >
                       <CardView
-                        t={t}
                         card={card}
                         index={idx}
                         total={cards.length}
@@ -737,7 +732,7 @@ export default function App() {
             ) : (
               <div className="flex flex-col items-center justify-center my-auto" style={{ color: colors.textMuted }}>
                 <Sparkles className="w-8 h-8 mb-2 animate-pulse" />
-                <span className="text-sm">{t("正在加载中...", "Loading…")}</span>
+                <span className="text-sm">{t("正在加载中...")}</span>
               </div>
             )}
           </div>
@@ -748,9 +743,9 @@ export default function App() {
             style={{ backgroundColor: colors.appBg }}
           >
             {copy ? (
-              <CopywritingSection t={t} copy={copy} onUpdateCopy={setCopy} uiTheme={currentUiTheme} />
+              <CopywritingSection copy={copy} onUpdateCopy={setCopy} uiTheme={currentUiTheme} />
             ) : (
-              <div className="p-8 text-center text-xs" style={{ color: colors.textMuted }}>{t("文案准备中...", "Preparing post copy…")}</div>
+              <div className="p-8 text-center text-xs" style={{ color: colors.textMuted }}>{t("文案准备中...")}</div>
             )}
           </div>
         </div>
@@ -768,12 +763,11 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <span className="text-xl">🚀</span>
                 <div>
-                  <h3 className="font-bold text-sm">{t("全平台客户端下载与安装渠道", "Download or install RedCard Studio")}</h3>
-                  <p className="text-[11px]" style={{ color: colors.textMuted }}>{t("支持 Windows (.exe) / 苹果 Mac (.app / .dmg) / iPhone & Android", "Available for Windows (.exe), Mac (.app / .dmg), iPhone, and Android")}</p>
+                  <h3 className="font-bold text-sm">{t("全平台客户端下载与安装渠道")}</h3>
+                  <p className="text-[11px]" style={{ color: colors.textMuted }}>{t("支持 Windows (.exe) / 苹果 Mac (.app / .dmg) / iPhone & Android")}</p>
                 </div>
               </div>
               <button
-                aria-label={t("关闭", "Close")}
                 onClick={() => setShowInstallModal(false)}
                 className="p-1 rounded-lg hover:bg-slate-700/30 text-slate-400 hover:text-white"
               >
@@ -793,7 +787,7 @@ export default function App() {
                 }}
               >
                 <Monitor className="w-4 h-4" />
-                <span>{t("Windows 电脑端", "Windows")}</span>
+                <span>{t("Windows 电脑端")}</span>
               </button>
 
               <button
@@ -806,7 +800,7 @@ export default function App() {
                 }}
               >
                 <Apple className="w-4 h-4" />
-                <span>{t("Apple 苹果电脑 (Mac)", "Mac")}</span>
+                <span>{t("Apple 苹果电脑 (Mac)")}</span>
               </button>
 
               <button
@@ -819,7 +813,7 @@ export default function App() {
                 }}
               >
                 <Smartphone className="w-4 h-4" />
-                <span>{t("手机端 (iOS / 安卓)", "Mobile")}</span>
+                <span>{t("手机端 (iOS / 安卓)")}</span>
               </button>
             </div>
 
@@ -831,11 +825,11 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 font-bold" style={{ color: colors.accent }}>
                       <span className="text-base">🪟</span>
-                      <span className="text-sm">{t("渠道 1：原生轻量 .exe (免安装绿色版)", "Option 1: Portable Windows executable")}</span>
+                      <span className="text-sm">{t("渠道 1：原生轻量 .exe (免安装绿色版)")}</span>
                     </div>
                   </div>
                   <p className="text-[11px] leading-relaxed" style={{ color: colors.textSecondary }}>
-                    {t("从项目的 GitHub Actions 下载 RedCard-Studio-Windows.zip。解压后双击 RedCard Studio.exe，保持 dist 文件夹和 EXE 在同一目录。", "Download RedCard-Studio-Windows.zip from GitHub Actions. Extract it, keep the dist folder next to RedCard Studio.exe, and double-click the executable.")}
+                    {t("从项目的 GitHub Actions 下载 RedCard-Studio-Windows.zip。解压后双击 RedCard Studio.exe，保持 dist 文件夹和 EXE 在同一目录。")}
                   </p>
                 </div>
 
@@ -843,18 +837,18 @@ export default function App() {
                 <div className="p-4 rounded-xl border space-y-2" style={{ backgroundColor: colors.inputBg, borderColor: colors.border }}>
                   <div className="flex items-center gap-2 font-bold" style={{ color: colors.text }}>
                     <span className="text-base">⚡</span>
-                    <span>{t("渠道 2：一键在 Windows 桌面生成红黑图标快捷方式", "Option 2: Create a Windows desktop shortcut")}</span>
+                    <span>{t("渠道 2：一键在 Windows 桌面生成红黑图标快捷方式")}</span>
                   </div>
                   <p className="text-[11px] leading-relaxed" style={{ color: colors.textSecondary }}>
-                    {t("在 Windows 上双击项目中的 ", "On Windows, double-click ")} <strong>scripts/windows/创建桌面快捷方式.bat</strong>{t("，即可为根目录中的 RedCard_Studio.exe 创建桌面快捷方式。", " to create a desktop shortcut for RedCard_Studio.exe in the project root.")}
+                    {t("在 Windows 上双击项目中的")} <strong>scripts/windows/创建桌面快捷方式.bat</strong>{t("，即可为根目录中的 RedCard_Studio.exe 创建桌面快捷方式。")}
                   </p>
                 </div>
 
                 {/* 渠道 C: PWA 原生应用 */}
                 <div className="p-3.5 rounded-xl border flex items-center justify-between" style={{ backgroundColor: colors.inputBg, borderColor: colors.border }}>
                   <div>
-                    <div className="font-bold text-xs" style={{ color: colors.text }}>{t("渠道 3：Edge / Chrome PWA 桌面应用", "Option 3: Install with Edge or Chrome")}</div>
-                    <div className="text-[11px]" style={{ color: colors.textMuted }}>{t("在当前浏览器地址栏右侧点击“安装应用”图标，即刻常驻开始菜单与任务栏", "Use the install icon in the browser address bar to add the app to your Start menu or taskbar.")}</div>
+                    <div className="font-bold text-xs" style={{ color: colors.text }}>{t("渠道 3：Edge / Chrome PWA 桌面应用")}</div>
+                    <div className="text-[11px]" style={{ color: colors.textMuted }}>{t("在当前浏览器地址栏右侧点击“安装应用”图标，即刻常驻开始菜单与任务栏")}</div>
                   </div>
                   {deferredPrompt && (
                     <button
@@ -862,7 +856,7 @@ export default function App() {
                       className="px-3 py-1.5 rounded-lg text-xs font-bold border shrink-0 transition"
                       style={{ backgroundColor: colors.accentLight, borderColor: colors.accent, color: colors.accent }}
                     >
-                      {t("立即安装", "Install")}
+                      {t("立即安装")}
                     </button>
                   )}
                 </div>
@@ -877,22 +871,22 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 font-bold" style={{ color: colors.accent }}>
                       <span className="text-base">🍏</span>
-                      <span className="text-sm">{t("官方推荐：Safari “添加到程序坞” (生成原生 .app)", "Safari: Add to Dock")}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold border" style={{ backgroundColor: colors.accentLight, color: colors.accent, borderColor: colors.borderSubtle }}>{t("macOS 官方能力", "Built into macOS")}</span>
+                      <span className="text-sm">{t("官方推荐：Safari “添加到程序坞” (生成原生 .app)")}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold border" style={{ backgroundColor: colors.accentLight, color: colors.accent, borderColor: colors.borderSubtle }}>{t("macOS 官方能力")}</span>
                     </div>
                   </div>
                   <div className="text-[11px] leading-relaxed space-y-1.5" style={{ color: colors.textSecondary }}>
                     <div className="flex items-start gap-1.5">
-                      <span className="font-bold shrink-0" style={{ color: colors.text }}>{t("步骤 1:", "Step 1:")}</span>
-                      <span>{t("在 Mac 电脑的 ", "Open this page in ")} <strong>{t("Safari 浏览器", "Safari")}</strong> {t("中打开当前网址。", " on your Mac.")}</span>
+                      <span className="font-bold shrink-0" style={{ color: colors.text }}>{t("步骤 1:")}</span>
+                      <span>{t("在 Mac 电脑的")} <strong>{t("Safari 浏览器")}</strong> {t("中打开当前网址。")}</span>
                     </div>
                     <div className="flex items-start gap-1.5">
-                      <span className="font-bold shrink-0" style={{ color: colors.text }}>{t("步骤 2:", "Step 2:")}</span>
-                      <span>{t("点击 Mac 顶部菜单栏 ", "In the menu bar, choose ")} <strong>{t("【文件 (File)】 ➔ 【添加到程序坞 (Add to Dock)】", "File → Add to Dock")}</strong>{t("。", ".")}</span>
+                      <span className="font-bold shrink-0" style={{ color: colors.text }}>{t("步骤 2:")}</span>
+                      <span>{t("点击 Mac 顶部菜单栏")} <strong>{t("【文件 (File)】 ➔ 【添加到程序坞 (Add to Dock)】")}</strong>{t("。")}</span>
                     </div>
                     <div className="flex items-start gap-1.5">
-                      <span className="font-bold shrink-0" style={{ color: colors.text }}>{t("步骤 3:", "Step 3:")}</span>
-                      <span>{t("在 Mac 的“应用程序”或 Launchpad 中找到 RedCard Studio.app。", "Find RedCard Studio.app in Applications or Launchpad.")}</span>
+                      <span className="font-bold shrink-0" style={{ color: colors.text }}>{t("步骤 3:")}</span>
+                      <span>{t("系统将在 Mac 的")} <strong>{t("应用程序 (Applications)")}</strong> {t("与 Launchpad 中自动生成")} <strong>RedCard Studio.app</strong>{t("！")}</span>
                     </div>
                   </div>
                   <div
@@ -904,7 +898,7 @@ export default function App() {
                     }}
                   >
                     <Check className="w-4 h-4 shrink-0 text-emerald-500" />
-                    <span>{t("核心优势：完全免受 Apple Gatekeeper 拦截警告，享受 Mac 原生触控手势与离线秒开体验！", "The app opens in its own window and can use cached files offline.")}</span>
+                    <span>{t("核心优势：完全免受 Apple Gatekeeper 拦截警告，享受 Mac 原生触控手势与离线秒开体验！")}</span>
                   </div>
                 </div>
 
@@ -912,13 +906,13 @@ export default function App() {
                 <div className="p-4 rounded-xl border space-y-2" style={{ backgroundColor: colors.inputBg, borderColor: colors.border }}>
                   <div className="flex items-center gap-2 font-bold" style={{ color: colors.text }}>
                     <span className="text-base">📦</span>
-                    <span>{t("渠道 2：GitHub Actions 云端自动构建 DMG 安装包", "Option 2: Build a DMG with GitHub Actions")}</span>
+                    <span>{t("渠道 2：GitHub Actions 云端自动构建 DMG 安装包")}</span>
                   </div>
                   <p className="text-[11px] leading-relaxed" style={{ color: colors.textSecondary }}>
-                    {t("项目已预置 ", "The workflow ")} <code>.github/workflows/desktop-release.yml</code>{t("。推送代码到 GitHub 仓库后，GitHub 提供的苹果 macOS 服务器将全自动编译出 ", " runs on GitHub’s macOS runners after a push and produces ")} <strong>RedCard-Studio-mac.dmg</strong>{t("。", ".")}
+                    {t("项目已预置")} <code>.github/workflows/desktop-release.yml</code>{t("。推送代码到 GitHub 仓库后，GitHub 提供的苹果 macOS 服务器将全自动编译出")} <strong>RedCard-Studio-mac.dmg</strong>{t("。")}
                   </p>
                   <p className="text-[10px]" style={{ color: colors.textMuted }}>
-                    {t("💡 提示：双击未签名的 DMG 时若提示“无法验证开发者”，在【访达】➔【应用程序】中 ", "If macOS flags an unverified developer, open Finder → Applications, ")}<strong>{t("按住 Control 键点击图标并选择【打开】", "Control-click the app and choose Open")}</strong>{t("即可正常启动。", " to launch it.")}
+                    {t("💡 提示：双击未签名的 DMG 时若提示“无法验证开发者”，在【访达】➔【应用程序】中")}<strong>{t("按住 Control 键点击图标并选择【打开】")}</strong>{t("即可正常启动。")}
                   </p>
                 </div>
               </div>
@@ -934,7 +928,7 @@ export default function App() {
                     <span>iPhone / iPad (iOS)</span>
                   </div>
                   <p className="text-[11px] leading-relaxed" style={{ color: colors.textSecondary }}>
-                    {t("在 Safari 浏览器中打开本项目，点击底部的 ", "Open the app in Safari, tap ")} <strong>{t("【分享】", "Share")}</strong> {t("按钮，下拉选择 ", ", then select ")} <strong>{t("【添加到主屏幕】", "Add to Home Screen")}</strong>{t("，即刻化身全屏独立 iOS App，支持离线缓存！", " to use it in a standalone window with offline caching.")}
+                    {t("在 Safari 浏览器中打开本项目，点击底部的")} <strong>{t("【分享】")}</strong> {t("按钮，下拉选择")} <strong>{t("【添加到主屏幕】")}</strong>{t("，即刻化身全屏独立 iOS App，支持离线缓存！")}
                   </p>
                 </div>
 
@@ -943,16 +937,16 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 font-bold" style={{ color: colors.accent }}>
                       <span>🤖</span>
-                      <span>{t("Android (安卓手机)", "Android")}</span>
+                      <span>{t("Android (安卓手机)")}</span>
                     </div>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold border" style={{ backgroundColor: colors.accentLight, color: colors.accent, borderColor: colors.borderSubtle }}>{t("WebAPK / 原生工程", "WebAPK / Native project")}</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold border" style={{ backgroundColor: colors.accentLight, color: colors.accent, borderColor: colors.borderSubtle }}>{t("WebAPK / 原生工程")}</span>
                   </div>
                   <div className="text-[11px] leading-relaxed space-y-1.5" style={{ color: colors.textSecondary }}>
                     <p>
-                      <strong>{t("方式 1（推荐 · 免未知来源告警）： ", "Option 1: ")}</strong>{t("用手机 Chrome/Edge 或自带浏览器打开，点击右上角 ", "Open the app in Chrome or Edge and choose ")} <strong>{t("【...】 ➔ 【安装应用】", "Menu → Install app")}</strong>{t("，安卓底层会自动生成 WebAPK 原生独立应用。", " to add the app to your device.")}
+                      <strong>{t("方式 1（推荐 · 免未知来源告警）：")}</strong>{t("用手机 Chrome/Edge 或自带浏览器打开，点击右上角")} <strong>{t("【...】 ➔ 【安装应用】")}</strong>{t("，安卓底层会自动生成 WebAPK 原生独立应用。")}
                     </p>
                     <p>
-                      <strong>{t("方式 2（离线 APK 安装包）： ", "Option 2: ")}</strong>{t("项目内已生成标准安卓工程 ", "Open ")} <code>android/</code>{t("，推送到 GitHub 可通过云端流水线自动下载 ", " in Android Studio or download the ")} <code>.apk</code>{t("，或用 Android Studio 直接导出。", " artifact after a successful GitHub Actions build.")}
+                      <strong>{t("方式 2（离线 APK 安装包）：")}</strong>{t("项目内已生成标准安卓工程")} <code>android/</code>{t("，推送到 GitHub 可通过云端流水线自动下载")} <code>.apk</code>{t("，或用 Android Studio 直接导出。")}
                     </p>
                   </div>
                 </div>
@@ -962,14 +956,14 @@ export default function App() {
             {/* 弹窗底部操作 */}
             <div className="pt-2 flex items-center justify-between border-t" style={{ borderColor: colors.border }}>
               <span className="text-[11px]" style={{ color: colors.textMuted }}>
-                {t("当前工作区已同步就绪", "Workspace ready")}
+                {t("当前工作区已同步就绪")}
               </span>
               <button
                 onClick={() => setShowInstallModal(false)}
                 className="px-4 py-2 rounded-xl text-xs font-bold transition"
                 style={{ background: colors.btnPrimary, color: colors.btnPrimaryText }}
               >
-                {t("完成", "Done")}
+                {t("完成")}
               </button>
             </div>
           </div>
@@ -978,7 +972,7 @@ export default function App() {
       {exportCards.length > 0 && (
         <div aria-hidden="true" className="fixed top-0 left-[-10000px] w-[384px] pointer-events-none">
           {exportCards.map(card => (
-            <CardView t={t} key={card.id} card={card} index={card.pageNum - 1} total={card.totalPages} exportMode />
+            <CardView key={card.id} card={card} index={card.pageNum - 1} total={card.totalPages} exportMode />
           ))}
         </div>
       )}

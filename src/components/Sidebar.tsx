@@ -1,5 +1,5 @@
-import type { Language, LocalizedText, Translate } from '../i18n';
 import React, { useRef, useState } from 'react';
+import { useTranslate } from '../language';
 import type { GenerationConfig, ReferenceImage } from '../types';
 import type { UiTheme } from '../uiThemes';
 import { THEMES } from '../themes';
@@ -19,9 +19,6 @@ import {
 } from 'lucide-react';
 
 interface SidebarProps {
-  t: Translate;
-  language: Language;
-  onChangeLanguage: (language: Language) => void;
   config: GenerationConfig;
   onChangeConfig: (newConfig: GenerationConfig) => void;
   referenceImages: ReferenceImage[];
@@ -34,9 +31,6 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  t,
-  language,
-  onChangeLanguage,
   config,
   onChangeConfig,
   referenceImages,
@@ -47,10 +41,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isGenerating,
   uiTheme,
 }) => {
+  const t = useTranslate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showApiSettings, setShowApiSettings] = useState(false);
   const [isMatting, setIsMatting] = useState(false);
-  const [imageError, setImageError] = useState<LocalizedText | null>(null);
+  const [imageError, setImageError] = useState<{ message: string; filename?: string } | null>(null);
 
   const colors = uiTheme.colors;
 
@@ -79,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           role: 'product',
         });
       } catch {
-        setImageError([`无法读取图片「${file.name}」，请换用 PNG 或 JPEG 图片。`, `Could not read “${file.name}”. Try a PNG or JPEG image.`]);
+        setImageError({ message: '无法读取图片「{0}」，请换用 PNG 或 JPEG 图片。', filename: file.name });
       } finally {
         URL.revokeObjectURL(url);
       }
@@ -110,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       });
     } catch (err) {
       console.error('抠图处理失败:', err);
-      setImageError(['去背景失败，请尝试更换图片。', 'Could not remove the background. Try a different image.']);
+      setImageError({ message: '去背景失败，请尝试更换图片。' });
     } finally {
       setIsMatting(false);
     }
@@ -119,11 +114,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const selectedImage = referenceImages.find(img => img.id === config.selectedImageId);
 
   const categories = [
-    { id: 'tech', label: t('📱 数码产品深度测评', "📱 Tech reviews"), desc: t('参数PK、红黑榜、雷达图', "Specs, pros and cons, and radar charts") },
-    { id: 'skincare', label: t('💄 美妆成分护肤科普', "💄 Skincare ingredients"), desc: t('成分信号灯、肤质避坑、雷达图', "Ingredient safety, skin types, and radar charts") },
-    { id: 'knowledge', label: t('💡 读书笔记/思维模型', "💡 Books and mental models"), desc: t('经典金句、底层逻辑导图', "Key quotes and concept maps") },
-    { id: 'review', label: t('⚖️ 方案/好物对比横评', "⚖️ Comparisons"), desc: t('优缺点权衡、买前必看', "Trade-offs and buying advice") },
-    { id: 'tutorial', label: t('📖 保姆级教程/步骤拆解', "📖 Step-by-step tutorials"), desc: t('Step 1-2-3 流程指南', "A guided workflow") },
+    { id: 'tech', label: t("📱 数码产品深度测评"), desc: t("参数PK、红黑榜、雷达图") },
+    { id: 'skincare', label: t("💄 美妆成分护肤科普"), desc: t("成分信号灯、肤质避坑、雷达图") },
+    { id: 'knowledge', label: t("💡 读书笔记/思维模型"), desc: t("经典金句、底层逻辑导图") },
+    { id: 'review', label: t("⚖️ 方案/好物对比横评"), desc: t("优缺点权衡、买前必看") },
+    { id: 'tutorial', label: t("📖 保姆级教程/步骤拆解"), desc: t("Step 1-2-3 流程指南") },
   ];
 
   return (
@@ -140,7 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="space-y-5">
         {/* 产品 Header */}
         <div
-          className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b transition-colors"
+          className="flex items-center justify-between pb-4 border-b transition-colors"
           style={{ borderColor: colors.border }}
         >
           <div className="flex items-center gap-2.5">
@@ -160,34 +155,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   v2.0
                 </span>
               </h1>
-              <p className="text-[11px]" style={{ color: colors.textMuted }}>{t("小红书干货/测评图文生成器", "Xiaohongshu Carousel Studio")}</p>
+              <p className="text-[11px]" style={{ color: colors.textMuted }}>{t("小红书干货/测评图文生成器")}</p>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <select
-              aria-label={t("界面语言", "Interface language")}
-              value={language}
-              onChange={event => onChangeLanguage(event.target.value === "en" ? "en" : "zh-CN")}
-              className="max-w-full rounded-lg border px-2 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{ backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text, outlineColor: colors.accent }}
-            >
-              <option value="zh-CN" lang="zh-CN">简体中文</option>
-              <option value="en" lang="en">English</option>
-            </select>
-            <button
-              onClick={() => setShowApiSettings(!showApiSettings)}
-              className="p-2 rounded-xl border transition"
-              style={{
-                backgroundColor: showApiSettings ? colors.accentLight : colors.inputBg,
-                borderColor: showApiSettings ? colors.accent : colors.border,
-                color: showApiSettings ? colors.accent : colors.textSecondary,
-              }}
-              title={t("API 设置 (可选在线大模型)", "API settings (optional)")}
-            >
-              <Settings2 className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            onClick={() => setShowApiSettings(!showApiSettings)}
+            className="p-2 rounded-xl border transition"
+            style={{
+              backgroundColor: showApiSettings ? colors.accentLight : colors.inputBg,
+              borderColor: showApiSettings ? colors.accent : colors.border,
+              color: showApiSettings ? colors.accent : colors.textSecondary,
+            }}
+            title={t("API 设置 (可选在线大模型)")}
+          >
+            <Settings2 className="w-4 h-4" />
+          </button>
         </div>
 
         {/* API 展开设置面板 */}
@@ -197,11 +180,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             style={{ backgroundColor: colors.inputBg, borderColor: colors.border }}
           >
             <div className="flex items-center justify-between">
-              <span className="font-bold" style={{ color: colors.text }}>{t("在线大模型设置 (可选)", "Model settings (optional)")}</span>
-              <span className="text-[10px]" style={{ color: colors.textMuted }}>{t("留空则使用智能离线引擎", "Leave blank to use offline templates")}</span>
+              <span className="font-bold" style={{ color: colors.text }}>{t("在线大模型设置 (可选)")}</span>
+              <span className="text-[10px]" style={{ color: colors.textMuted }}>{t("留空则使用智能离线引擎")}</span>
             </div>
             <div>
-              <label className="text-[11px] block mb-1" style={{ color: colors.textSecondary }}>{t("API 地址", "API base URL")}</label>
+              <label className="text-[11px] block mb-1" style={{ color: colors.textSecondary }}>API Base URL</label>
               <input
                 type="text"
                 placeholder="https://api.openai.com/v1"
@@ -217,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
             </div>
             <div>
-              <label className="text-[11px] block mb-1" style={{ color: colors.textSecondary }}>{t("API 密钥", "API key")}</label>
+              <label className="text-[11px] block mb-1" style={{ color: colors.textSecondary }}>API Key</label>
               <input
                 type="password"
                 autoComplete="off"
@@ -234,10 +217,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
             </div>
             <div>
-              <label className="text-[11px] block mb-1" style={{ color: colors.textSecondary }}>{t("模型名称", "Model name")}</label>
+              <label className="text-[11px] block mb-1" style={{ color: colors.textSecondary }}>Model Name</label>
               <input
                 type="text"
-                placeholder={t("留空使用默认模型，如 deepseek-flash", "Leave blank for the default model, such as deepseek-flash")}
+                placeholder={t("留空使用默认模型，如 deepseek-flash")}
                 value={config.modelName ?? ''}
                 onChange={(e) => onChangeConfig({ ...config, modelName: e.target.value })}
                 className="w-full rounded-lg p-2 text-xs focus:outline-none"
@@ -249,7 +232,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }}
               />
             </div>
-            <p className="text-[10px]" style={{ color: colors.textSecondary }}>{t("在线生成会将输入文本和选中的参考图发送到此 API。", "Online generation sends your text and selected reference image to this API.")}</p>
+            <p className="text-[10px]" style={{ color: colors.textSecondary }}>{t("在线生成会将输入文本和选中的参考图发送到此 API。")}</p>
           </div>
         )}
 
@@ -258,9 +241,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <label className="text-xs font-bold mb-2 flex items-center justify-between" style={{ color: colors.text }}>
             <span className="flex items-center gap-1.5">
               <ImageIcon className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-              {t(`参考图片物料 (${referenceImages.length})`, `Reference images (${referenceImages.length})`)}
+              {t('参考图片物料 ({0})', referenceImages.length)}
             </span>
-            <span className="text-[10px]" style={{ color: colors.textMuted }}>{t("支持实拍/截图", "Photos or screenshots")}</span>
+            <span className="text-[10px]" style={{ color: colors.textMuted }}>{t("支持实拍/截图")}</span>
           </label>
 
           <input
@@ -271,7 +254,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="hidden"
             onChange={handleFileChange}
           />
-          {imageError && <p role="status" className="mb-2 text-xs" style={{ color: colors.textSecondary }}>{t(...imageError)}</p>}
+          {imageError && <p role="status" className="mb-2 text-xs" style={{ color: colors.textSecondary }}>{t(imageError.message, imageError.filename ?? '')}</p>}
 
           {referenceImages.length === 0 ? (
             <div
@@ -283,8 +266,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <Upload className="w-6 h-6 mb-1.5 transition" style={{ color: colors.accent }} />
-              <span className="text-xs font-semibold" style={{ color: colors.text }}>{t("点击上传参考图片", "Upload reference images")}</span>
-              <span className="text-[10px] mt-0.5" style={{ color: colors.textMuted }}>{t("实物图将自动嵌入卡片封面", "The selected image appears on the cover")}</span>
+              <span className="text-xs font-semibold" style={{ color: colors.text }}>{t("点击上传参考图片")}</span>
+              <span className="text-[10px] mt-0.5" style={{ color: colors.textMuted }}>{t("实物图将自动嵌入卡片封面")}</span>
             </div>
           ) : (
             <div className="space-y-2">
@@ -313,11 +296,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       )}
                       {img.isMatted && (
                         <div className="absolute bottom-1 left-1 text-[9px] bg-emerald-600/90 text-white font-bold px-1 rounded shadow">
-                          {t("已去背景", "Background removed")}
+                          {t("已去背景")}
                         </div>
                       )}
                       <button
-                        aria-label={t(`删除参考图片 ${img.name}`, `Remove reference image ${img.name}`)}
+                        aria-label={t("删除参考图片 {0}", img.name)}
                         onClick={(e) => {
                           e.stopPropagation();
                           onRemoveImage(img.id);
@@ -339,7 +322,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }}
                 >
                   <Upload className="w-4 h-4 mb-1" />
-                  <span className="text-[10px]">{t("添加更多", "Add more")}</span>
+                  <span className="text-[10px]">{t("添加更多")}</span>
                 </div>
               </div>
 
@@ -359,17 +342,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {isMatting ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                        <span>{t("AI 端侧抠图中...", "Removing background on this device…")}</span>
+                        <span>{t("AI 端侧抠图中...")}</span>
                       </>
                     ) : selectedImage.isMatted ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>{t("已开启智能抠图 (点击还原)", "Background removed (click to restore)")}</span>
+                        <span>{t("已开启智能抠图 (点击还原)")}</span>
                       </>
                     ) : (
                       <>
                         <Wand2 className="w-3.5 h-3.5" />
-                        <span>{t("✨ AI 智能抠图 / 提取透明底主体", "✨ Remove image background")}</span>
+                        <span>{t("✨ AI 智能抠图 / 提取透明底主体")}</span>
                       </>
                     )}
                   </button>
@@ -384,13 +367,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div>
             <label className="text-xs font-bold mb-1.5 flex items-center gap-1.5" style={{ color: colors.text }}>
               <FileText className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-              {t("测评/干货主题", "Review or guide topic")}
+              {t("测评/干货主题")}
             </label>
             <input
               type="text"
               value={config.topic}
               onChange={(e) => onChangeConfig({ ...config, topic: e.target.value })}
-              placeholder={t("例如：iPhone 16 与 15 深度横评对比", "Example: iPhone 16 vs. iPhone 15")}
+              placeholder={t("例如：iPhone 16 与 15 深度横评对比")}
               className="w-full rounded-xl p-2.5 text-xs focus:outline-none"
               style={{
                 backgroundColor: colors.inputBg,
@@ -403,13 +386,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <div>
             <label className="text-xs font-bold mb-1.5 block" style={{ color: colors.text }}>
-              {t("简短核心需求与补充说明", "Brief and additional details")}
+              {t("简短核心需求与补充说明")}
             </label>
             <textarea
               value={config.details}
               onChange={(e) => onChangeConfig({ ...config, details: e.target.value })}
               rows={3}
-              placeholder={t("例如：侧重日常续航和发热，预算5000-7000，希望给出明确避坑建议和红黑榜", "Example: Compare battery life and heat, with a budget of ¥5,000–7,000.")}
+              placeholder={t("例如：侧重日常续航和发热，预算5000-7000，希望给出明确避坑建议和红黑榜")}
               className="w-full rounded-xl p-2.5 text-xs focus:outline-none resize-none leading-relaxed"
               style={{
                 backgroundColor: colors.inputBg,
@@ -425,7 +408,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div>
           <label className="text-xs font-bold mb-2 flex items-center gap-1.5" style={{ color: colors.text }}>
             <Layers className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-            {t("卡片场景分类 (5 大热门垂类)", "Content category")}
+            {t("卡片场景分类 (5 大热门垂类)")}
           </label>
           <div className="grid grid-cols-2 gap-2">
             {categories.map((cat) => {
@@ -457,7 +440,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div>
           <label className="text-xs font-bold mb-2 flex items-center gap-1.5" style={{ color: colors.text }}>
             <Palette className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-            {t("卡片内置风格 (3:4卡片皮肤)", "Card theme (3:4)")}
+            {t("卡片内置风格 (3:4卡片皮肤)")}
           </label>
           <div className="grid grid-cols-3 gap-2">
             {Object.values(THEMES).map((th) => {
@@ -477,7 +460,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="w-3.5 h-3.5 rounded-full shrink-0 shadow-inner"
                     style={{ backgroundColor: th.previewColor }}
                   />
-                  <span className="text-[11px] truncate font-medium">{t(th.name, th.nameEnglish)}</span>
+                  <span className="text-[11px] truncate font-medium">{t(th.name)}</span>
                 </div>
               );
             })}
@@ -488,13 +471,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div>
           <label className="text-xs font-bold mb-1.5 flex items-center gap-1.5" style={{ color: colors.text }}>
             <UserCheck className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-            {t("作者水印署名", "Author watermark")}
+            {t("作者水印署名")}
           </label>
           <input
             type="text"
             value={config.authorName}
             onChange={(e) => onChangeConfig({ ...config, authorName: e.target.value })}
-            placeholder={t("例如：测评研究所", "Example: Review Lab")}
+            placeholder={t("例如：测评研究所")}
             className="w-full rounded-xl p-2.5 text-xs focus:outline-none"
             style={{
               backgroundColor: colors.inputBg,
@@ -520,12 +503,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {isGenerating ? (
             <>
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              <span>{t("智能编排中...", "Generating…")}</span>
+              <span>{t("智能编排中...")}</span>
             </>
           ) : (
             <>
               <Sparkles className="w-4 h-4" />
-              <span>{t("⚡ 一键生成小红书图文", "⚡ Generate carousel")}</span>
+              <span>{t("⚡ 一键生成小红书图文")}</span>
             </>
           )}
         </button>

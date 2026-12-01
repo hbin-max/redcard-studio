@@ -1,5 +1,5 @@
-import type { Translate } from '../i18n';
 import React from 'react';
+import { useTranslate } from '../language';
 import type { CardModel } from '../types';
 import { THEMES } from '../themes';
 import { 
@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 
 interface CardViewProps {
-  t: Translate;
   card: CardModel;
   index: number;
   total: number;
@@ -37,7 +36,6 @@ interface CardViewProps {
 }
 
 export const CardView: React.FC<CardViewProps> = ({
-  t,
   card,
   index,
   total,
@@ -51,6 +49,7 @@ export const CardView: React.FC<CardViewProps> = ({
   onDragCard,
   onDragEnd,
 }) => {
+  const t = useTranslate();
   const theme = THEMES[card.theme] || THEMES.rose;
 
   const handleTextChange = (field: 'badge' | 'title' | 'subtitle' | 'footerAuthor', value: string) => {
@@ -174,7 +173,7 @@ export const CardView: React.FC<CardViewProps> = ({
       {/* ===== 浮动卡片管理工具条 (Deck Orchestrator Bar - 仅悬浮时可见) ===== */}
       {isEditable && <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity bg-slate-900/90 text-white backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-2 shadow-2xl border border-slate-700 text-xs">
         {onDragCard && (
-          <button type="button" draggable onDragStart={onDragCard} onDragEnd={onDragEnd} title={t("拖动排序", "Drag to reorder")} className="cursor-grab p-1 active:cursor-grabbing">
+          <button type="button" draggable onDragStart={onDragCard} onDragEnd={onDragEnd} title={t("拖动排序")} className="cursor-grab p-1 active:cursor-grabbing">
             <GripVertical className="w-3.5 h-3.5" />
           </button>
         )}
@@ -183,7 +182,7 @@ export const CardView: React.FC<CardViewProps> = ({
             <button
               onClick={() => onMoveCard(card.id, 'prev')}
               disabled={index === 0}
-              title={t("卡片前移", "Move card earlier")}
+              title={t("卡片前移")}
               className="p-1 hover:text-red-400 disabled:opacity-30 transition"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -191,7 +190,7 @@ export const CardView: React.FC<CardViewProps> = ({
             <button
               onClick={() => onMoveCard(card.id, 'next')}
               disabled={index === total - 1}
-              title={t("卡片后移", "Move card later")}
+              title={t("卡片后移")}
               className="p-1 hover:text-red-400 disabled:opacity-30 transition"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -203,18 +202,18 @@ export const CardView: React.FC<CardViewProps> = ({
         {onRegenerateCard && (
           <button
             onClick={() => onRegenerateCard(card.id)}
-            title={t("仅重新生成本页", "Regenerate this card")}
+            title={t("仅重新生成本页")}
             className="flex items-center gap-1 hover:text-red-400 transition"
           >
             <RefreshCw className="w-3 h-3" />
-            <span className="text-[11px]">{t("局部重生", "Regenerate")}</span>
+            <span className="whitespace-nowrap text-[11px]">{t("局部重生")}</span>
           </button>
         )}
 
         {onDuplicateCard && (
           <button
             onClick={() => onDuplicateCard(card.id)}
-            title={t("复制本页", "Duplicate this card")}
+            title={t("复制本页")}
             className="p-1 hover:text-red-400 transition"
           >
             <Copy className="w-3.5 h-3.5" />
@@ -224,7 +223,7 @@ export const CardView: React.FC<CardViewProps> = ({
         {onDeleteCard && total > 1 && (
           <button
             onClick={() => onDeleteCard(card.id)}
-            title={t("删除本页", "Delete this card")}
+            title={t("删除本页")}
             className="p-1 hover:text-red-500 text-slate-400 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -303,14 +302,14 @@ export const CardView: React.FC<CardViewProps> = ({
                 >
                   <img
                     src={card.heroImage}
-                    alt={t("参考图", "Reference image")}
+                    alt={t("参考图")}
                     className="max-h-44 w-auto object-contain rounded-xl drop-shadow-md"
                   />
                   <div
                     className="absolute bottom-2 right-2 text-[10px] px-2 py-0.5 rounded-full font-bold shadow"
                     style={{ backgroundColor: 'rgba(0,0,0,0.7)', color: '#FFFFFF' }}
                   >
-                    商拍实物
+                    {t("商拍实物")}
                   </div>
                 </div>
               </div>
@@ -322,10 +321,10 @@ export const CardView: React.FC<CardViewProps> = ({
                 >
                   <div className="text-3xl mb-1">📕</div>
                   <span className="text-xs font-bold" style={{ color: theme.primary }}>
-                    小红书爆款图文推荐
+                    {t("小红书爆款图文推荐")}
                   </span>
                   <span className="text-[11px] mt-0.5" style={{ color: theme.textMuted }}>
-                    向左滑动查阅详细测评参数与避坑清单 👉
+                    {t("向左滑动查阅详细测评参数与避坑清单 👉")}
                   </span>
                 </div>
               </div>
@@ -333,13 +332,13 @@ export const CardView: React.FC<CardViewProps> = ({
 
             <div className="flex items-center gap-2 pt-2">
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-md" style={{ backgroundColor: theme.bg, color: theme.textMuted }}>
-                #深度横评
+                {t("#深度横评")}
               </span>
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-md" style={{ backgroundColor: theme.bg, color: theme.textMuted }}>
-                #避坑指南
+                {t("#避坑指南")}
               </span>
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-md" style={{ backgroundColor: theme.bg, color: theme.textMuted }}>
-                #买前必看
+                {t("#买前必看")}
               </span>
             </div>
           </div>
@@ -363,7 +362,7 @@ export const CardView: React.FC<CardViewProps> = ({
                 style={{ backgroundColor: theme.primary, color: '#FFFFFF' }}
               >
                 <Activity className="w-3.5 h-3.5" />
-                <span>{card.radar.score} 分</span>
+                <span>{t('{0} 分', card.radar.score)}</span>
               </div>
             </div>
 
@@ -377,7 +376,7 @@ export const CardView: React.FC<CardViewProps> = ({
               className="rounded-xl p-3 border text-xs font-medium leading-relaxed"
               style={{ backgroundColor: theme.primaryLight, borderColor: theme.border, color: theme.text }}
             >
-              <span className="font-bold block mb-0.5" style={{ color: theme.primary }}>💡 综合表现诊断：</span>
+              <span className="font-bold block mb-0.5" style={{ color: theme.primary }}>{t("💡 综合表现诊断：")}</span>
               <span {...edit((draft, value) => { draft.radar!.summary = value; })}>{card.radar.summary}</span>
             </div>
           </div>
@@ -402,7 +401,7 @@ export const CardView: React.FC<CardViewProps> = ({
               style={{ backgroundColor: theme.bg, borderColor: theme.border, color: theme.text }}
             >
               <span className="text-[10px] font-black px-1.5 py-0.5 rounded text-white" style={{ backgroundColor: theme.primary }}>
-                适用建议
+                {t("适用建议")}
               </span>
               <span className="text-[11px] truncate" {...edit((draft, value) => { draft.ingredient!.targetSkin = value; })}>{card.ingredient.targetSkin}</span>
             </div>
@@ -435,7 +434,7 @@ export const CardView: React.FC<CardViewProps> = ({
                       color: ing.safety === 'safe' ? '#047857' : ing.safety === 'caution' ? '#B45309' : '#BE123C'
                     }}
                   >
-                    {ing.safety === 'safe' ? '安全有效' : ing.safety === 'caution' ? '注意耐受' : '致敏慎入'}
+                    {ing.safety === 'safe' ? t("安全有效") : ing.safety === 'caution' ? t("注意耐受") : t("致敏慎入")}
                   </span>
                 </div>
               ))}
@@ -446,7 +445,7 @@ export const CardView: React.FC<CardViewProps> = ({
               className="text-[11px] p-2 rounded-lg font-medium"
               style={{ backgroundColor: theme.primaryLight, color: theme.text }}
             >
-              <span className="font-bold" style={{ color: theme.primary }}>配方结论：</span>
+              <span className="font-bold" style={{ color: theme.primary }}>{t("配方结论：")}</span>
               <span {...edit((draft, value) => { draft.ingredient!.verdict = value; })}>{card.ingredient.verdict}</span>
             </div>
           </div>
@@ -514,7 +513,7 @@ export const CardView: React.FC<CardViewProps> = ({
               style={{ border: `1px solid ${theme.border}`, backgroundColor: theme.bg }}
             >
               <div className="grid grid-cols-3 text-xs font-black py-2.5 px-3 border-b" style={{ borderColor: theme.border, backgroundColor: theme.primaryLight }}>
-                <span className="text-slate-400">对比维度</span>
+                <span className="text-slate-400">{t("对比维度")}</span>
                 <span className="text-center truncate focus:outline-none" style={{ color: theme.primary }} {...edit((draft, value) => { draft.comparison!.colA = value; })}>
                   {card.comparison.colA}
                 </span>
@@ -555,8 +554,8 @@ export const CardView: React.FC<CardViewProps> = ({
             </div>
 
             <div className="text-[11px] mt-2 flex items-center justify-between text-slate-400 font-medium px-1">
-              <span>对比内容请以实际资料为准</span>
-              <span className="font-bold" style={{ color: theme.primary }}>高亮项更胜一筹 ✓</span>
+              <span>{t("对比内容请以实际资料为准")}</span>
+              <span className="font-bold" style={{ color: theme.primary }}>{t("高亮项更胜一筹 ✓")}</span>
             </div>
           </div>
         )}
@@ -639,7 +638,7 @@ export const CardView: React.FC<CardViewProps> = ({
                 style={{ backgroundColor: theme.primary, color: '#FFFFFF' }}
               >
                 <Star className="w-3.5 h-3.5 fill-current" />
-                <span>{card.verdict.overallScore} 分</span>
+                <span>{t('{0} 分', card.verdict.overallScore)}</span>
               </div>
             </div>
 
@@ -647,7 +646,7 @@ export const CardView: React.FC<CardViewProps> = ({
             <div className="grid grid-cols-2 gap-2 mb-2.5">
               <div className="rounded-xl p-2.5 bg-emerald-50/70 border border-emerald-200">
                 <span className="text-[11px] font-black text-emerald-700 flex items-center gap-1 mb-1.5">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 推荐亮点
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" /> {t("推荐亮点")}
                 </span>
                 <ul className="text-[10px] space-y-1 text-emerald-900 font-medium">
                   {card.verdict.pros.map((p, idx) => (
@@ -658,7 +657,7 @@ export const CardView: React.FC<CardViewProps> = ({
 
               <div className="rounded-xl p-2.5 bg-rose-50/70 border border-rose-200">
                 <span className="text-[11px] font-black text-rose-700 flex items-center gap-1 mb-1.5">
-                  <AlertTriangle className="w-3 h-3 text-rose-600" /> 劝退短板
+                  <AlertTriangle className="w-3 h-3 text-rose-600" /> {t("劝退短板")}
                 </span>
                 <ul className="text-[10px] space-y-1 text-rose-900 font-medium">
                   {card.verdict.cons.map((c, idx) => (
@@ -671,11 +670,11 @@ export const CardView: React.FC<CardViewProps> = ({
             {/* 人群推荐清单 */}
             <div className="space-y-1.5 text-[11px]">
               <div className="rounded-lg p-2 bg-slate-50 border border-slate-200 flex items-start gap-1.5">
-                <span className="font-bold text-slate-800 shrink-0">🎯 闭眼入：</span>
+                <span className="font-bold text-slate-800 shrink-0">{t("🎯 闭眼入：")}</span>
                 <span className="text-slate-600 font-medium line-clamp-1 focus:outline-none" {...edit((draft, value) => { draft.verdict!.recommendWho = value; })}>{card.verdict.recommendWho}</span>
               </div>
               <div className="rounded-lg p-2 bg-slate-50 border border-slate-200 flex items-start gap-1.5">
-                <span className="font-bold text-rose-600 shrink-0">🚫 劝退组：</span>
+                <span className="font-bold text-rose-600 shrink-0">{t("🚫 劝退组：")}</span>
                 <span className="text-slate-600 font-medium line-clamp-1 focus:outline-none" {...edit((draft, value) => { draft.verdict!.avoidWho = value; })}>{card.verdict.avoidWho}</span>
               </div>
             </div>
@@ -701,7 +700,7 @@ export const CardView: React.FC<CardViewProps> = ({
               style={{ backgroundColor: theme.bg, border: `1px solid ${theme.border}` }}
             >
               <span className="text-xs font-bold block" style={{ color: theme.primary }}>
-                📌 课代表终极提醒：
+                {t("📌 课代表终极提醒：")}
               </span>
               {card.outro.checklist.map((item, idx) => (
                 <div key={idx} className="flex items-start gap-2 text-xs font-medium" style={{ color: theme.text }}>
@@ -720,7 +719,7 @@ export const CardView: React.FC<CardViewProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold mb-1" style={{ color: theme.primary }}>
                 <MessageSquare className="w-3.5 h-3.5" />
-                <span>讨论互动</span>
+                <span>{t("讨论互动")}</span>
               </div>
               <p className="text-[11px] font-semibold mb-2 focus:outline-none" style={{ color: theme.text }} {...edit((draft, value) => { draft.outro!.interactionQuestion = value; })}>
                 {card.outro.interactionQuestion}
@@ -745,11 +744,11 @@ export const CardView: React.FC<CardViewProps> = ({
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5" style={{ color: theme.primary }} />
           <span className="font-bold focus:outline-none" style={{ color: theme.textLight }} contentEditable={isEditable} suppressContentEditableWarning onBlur={(e) => handleTextChange('footerAuthor', e.currentTarget.textContent || '')}>
-            {card.footerAuthor || '@测评研究所'}
+            {card.footerAuthor || t("@测评研究所")}
           </span>
         </div>
         <div className="flex items-center gap-1 text-[10px] tracking-wide">
-          <span>小红书·爆款卡片</span>
+          <span>{t("小红书·爆款卡片")}</span>
         </div>
       </div>
     </div>
