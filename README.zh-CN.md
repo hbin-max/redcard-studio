@@ -86,7 +86,9 @@ npm run build
 npm run desktop:run
 ```
 
-准备 Android 工程时，按 [Android 构建配置](android/variables.gradle) 安装所需 JDK 和 SDK，再运行：
+在 Windows 上，先运行 `npm run build`，再运行 `npm run desktop:build-win` 构建便携版启动器。使用时将 `RedCard Studio.exe` 和 `dist/` 放在同一目录。在 macOS 上，先运行 `npm run build`，再运行 `npm run pack:mac`，生成的 DMG 和 ZIP 位于 `release/`。
+
+准备 Android 工程时，安装 JDK 21 和 Android SDK Platform 36。项目参数见 [Android 构建配置](android/variables.gradle)。然后运行：
 
 ```bash
 npm run mobile:sync

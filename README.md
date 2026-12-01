@@ -86,7 +86,9 @@ npm run build
 npm run desktop:run
 ```
 
-To prepare the Android project, install the JDK and SDK required by [the Android build variables](android/variables.gradle), then run:
+To build the portable Windows launcher, run `npm run build` followed by `npm run desktop:build-win` on Windows. Keep `RedCard Studio.exe` and `dist/` together. On macOS, run `npm run build` followed by `npm run pack:mac` to create a DMG and ZIP in `release/`.
+
+To prepare the Android project, install JDK 21 and Android SDK Platform 36. See [the Android build variables](android/variables.gradle) for project settings. Then run:
 
 ```bash
 npm run mobile:sync
