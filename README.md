@@ -1,10 +1,14 @@
 <h1 align="center">RedCard Studio</h1>
 
+<p align="center"><strong>English</strong> / <a href="README.zh-CN.md">简体中文</a></p>
+
 <p align="center"><strong>A workspace for creating Xiaohongshu carousel posts.</strong><br>Draft the copy, edit portrait cards, and export a ready-to-review image deck.</p>
 
 <p align="center"><a href="#product-walkthrough">Walkthrough</a> · <a href="#quick-start">Quick start</a> · <a href="#card-types">Card types</a> · <a href="#desktop-and-mobile">Desktop and mobile</a> · <a href="#development">Development</a></p>
 
 ## Product walkthrough
+
+The demo shows the app with its interface set to Simplified Chinese.
 
 https://github.com/user-attachments/assets/faa6a9ba-c859-456d-ba10-4461b877fb5b
 
