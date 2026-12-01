@@ -58,6 +58,8 @@ npm run preview
 
 The browser interface uses React, TypeScript, and Vite. Built-in templates can generate a starting deck locally. The optional model integration and the browser image tools serve separate purposes, so confirm what data a configured model provider receives before enabling it.
 
+Use the language selector in the workspace toolbar to switch between 中文 and English. The app remembers your choice on the current device. The selector applies to interface labels and keeps your draft and generated text as written.
+
 ### Generation modes
 
 Choose the built-in template mode for a quick local draft. If you configure an API key, the generation service can try a Chat Completions endpoint. When that request fails, the editor can fall back to the local draft and show a notice. Image matting and PNG rendering use browser APIs independently of the model.

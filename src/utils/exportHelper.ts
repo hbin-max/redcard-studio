@@ -49,10 +49,11 @@ export async function exportCardAsPng(cardId: string, filename: string): Promise
 export async function exportAllCardsAsZip(
   cards: CardModel[],
   topic: string,
-  onProgress?: (current: number, total: number) => void
+  onProgress?: (current: number, total: number) => void,
+  names = { prefix: '小红书图文', untitled: '未命名' },
 ): Promise<void> {
   const zip = new JSZip();
-  const folderName = `小红书图文_${safeFilename(topic) || '未命名'}`;
+  const folderName = `${names.prefix}_${safeFilename(topic) || names.untitled}`;
   const imgFolder = zip.folder(folderName) || zip;
 
   for (let i = 0; i < cards.length; i++) {
