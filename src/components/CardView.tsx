@@ -1,3 +1,4 @@
+import type { Translate } from '../i18n';
 import React from 'react';
 import type { CardModel } from '../types';
 import { THEMES } from '../themes';
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 
 interface CardViewProps {
+  t: Translate;
   card: CardModel;
   index: number;
   total: number;
@@ -35,6 +37,7 @@ interface CardViewProps {
 }
 
 export const CardView: React.FC<CardViewProps> = ({
+  t,
   card,
   index,
   total,
@@ -171,7 +174,7 @@ export const CardView: React.FC<CardViewProps> = ({
       {/* ===== 浮动卡片管理工具条 (Deck Orchestrator Bar - 仅悬浮时可见) ===== */}
       {isEditable && <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity bg-slate-900/90 text-white backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-2 shadow-2xl border border-slate-700 text-xs">
         {onDragCard && (
-          <button type="button" draggable onDragStart={onDragCard} onDragEnd={onDragEnd} title="拖动排序" className="cursor-grab p-1 active:cursor-grabbing">
+          <button type="button" draggable onDragStart={onDragCard} onDragEnd={onDragEnd} title={t("拖动排序", "Drag to reorder")} className="cursor-grab p-1 active:cursor-grabbing">
             <GripVertical className="w-3.5 h-3.5" />
           </button>
         )}
@@ -180,7 +183,7 @@ export const CardView: React.FC<CardViewProps> = ({
             <button
               onClick={() => onMoveCard(card.id, 'prev')}
               disabled={index === 0}
-              title="卡片前移"
+              title={t("卡片前移", "Move card earlier")}
               className="p-1 hover:text-red-400 disabled:opacity-30 transition"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -188,7 +191,7 @@ export const CardView: React.FC<CardViewProps> = ({
             <button
               onClick={() => onMoveCard(card.id, 'next')}
               disabled={index === total - 1}
-              title="卡片后移"
+              title={t("卡片后移", "Move card later")}
               className="p-1 hover:text-red-400 disabled:opacity-30 transition"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -200,18 +203,18 @@ export const CardView: React.FC<CardViewProps> = ({
         {onRegenerateCard && (
           <button
             onClick={() => onRegenerateCard(card.id)}
-            title="仅重新生成本页"
+            title={t("仅重新生成本页", "Regenerate this card")}
             className="flex items-center gap-1 hover:text-red-400 transition"
           >
             <RefreshCw className="w-3 h-3" />
-            <span className="text-[11px]">局部重生</span>
+            <span className="text-[11px]">{t("局部重生", "Regenerate")}</span>
           </button>
         )}
 
         {onDuplicateCard && (
           <button
             onClick={() => onDuplicateCard(card.id)}
-            title="复制本页"
+            title={t("复制本页", "Duplicate this card")}
             className="p-1 hover:text-red-400 transition"
           >
             <Copy className="w-3.5 h-3.5" />
@@ -221,7 +224,7 @@ export const CardView: React.FC<CardViewProps> = ({
         {onDeleteCard && total > 1 && (
           <button
             onClick={() => onDeleteCard(card.id)}
-            title="删除本页"
+            title={t("删除本页", "Delete this card")}
             className="p-1 hover:text-red-500 text-slate-400 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -300,7 +303,7 @@ export const CardView: React.FC<CardViewProps> = ({
                 >
                   <img
                     src={card.heroImage}
-                    alt="参考图"
+                    alt={t("参考图", "Reference image")}
                     className="max-h-44 w-auto object-contain rounded-xl drop-shadow-md"
                   />
                   <div

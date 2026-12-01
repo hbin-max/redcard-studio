@@ -1,6 +1,7 @@
 export interface UiTheme {
   id: string;
   name: string;
+  nameEnglish: string;
   emoji: string;
   type: 'dark' | 'light';
   preview: string;
@@ -29,6 +30,7 @@ export const UI_THEMES: Record<string, UiTheme> = {
   'dark-red': {
     id: 'dark-red',
     name: '经典黑曜红',
+    nameEnglish: 'Obsidian Red',
     emoji: '📕',
     type: 'dark',
     preview: '#FF2442',
@@ -55,6 +57,7 @@ export const UI_THEMES: Record<string, UiTheme> = {
   'light-clean': {
     id: 'light-clean',
     name: '素雅极简白',
+    nameEnglish: 'Minimal White',
     emoji: '🤍',
     type: 'light',
     preview: '#F1F5F9',
@@ -81,6 +84,7 @@ export const UI_THEMES: Record<string, UiTheme> = {
   'warm-cream': {
     id: 'warm-cream',
     name: '温润燕麦奶咖',
+    nameEnglish: 'Oat Latte',
     emoji: '☕',
     type: 'light',
     preview: '#FBF7EE',
@@ -107,6 +111,7 @@ export const UI_THEMES: Record<string, UiTheme> = {
   'midnight-navy': {
     id: 'midnight-navy',
     name: '深海夜阑蓝',
+    nameEnglish: 'Midnight Blue',
     emoji: '🌌',
     type: 'dark',
     preview: '#0B192C',
@@ -133,6 +138,7 @@ export const UI_THEMES: Record<string, UiTheme> = {
   'forest-green': {
     id: 'forest-green',
     name: '松柏墨玉绿',
+    nameEnglish: 'Pine Green',
     emoji: '🌲',
     type: 'dark',
     preview: '#0B231A',

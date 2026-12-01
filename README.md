@@ -64,6 +64,10 @@ Choose the built-in template mode for a quick local draft. If you configure an A
 
 Before exporting, align the claims on the cover, comparison, and verdict cards. Export one card and inspect it at full size when the subject has complicated edges or when a caption is close to the page boundary. Then export the complete deck in the final reading order.
 
+## Interface language
+
+Use the language selector beside API settings to switch between Simplified Chinese and English. RedCard Studio remembers your choice in the current browser or app. Drafts, card content, and the Xiaohongshu generation templates retain their original language.
+
 ## Desktop and mobile
 
 | Platform | How to run it |
