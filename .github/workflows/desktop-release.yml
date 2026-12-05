@@ -18,6 +18,7 @@ env:
 jobs:
   build-android:
     name: Build Android APK (.apk)
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -87,6 +88,9 @@ jobs:
       - name: Compile Windows Launcher
         run: npm run desktop:build-win
 
+      - name: Test Generation
+        run: npm test
+
       - name: Build Web Assets (dist)
         run: npm run build
 
@@ -99,6 +103,75 @@ jobs:
           name: RedCard-Studio-Windows
           path: RedCard-Studio-Windows.zip
           if-no-files-found: error
+
+  publish-desktop-release:
+    name: Publish Desktop GitHub Release
+    if: github.ref_type == 'tag'
+    needs: [build-windows, build-mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: desktop-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: RedCard-Studio-Windows
+          path: release-assets
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: RedCard-Studio-macOS
+          path: release-assets
+
+      - name: Verify and publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          test "$RELEASE_TAG" = "v$(node -p 'require("./package.json").version')"
+          cd release-assets
+          shopt -s nullglob
+          windows_zip=RedCard-Studio-Windows.zip
+          mac_dmgs=(*.dmg)
+          mac_zips=(*-mac.zip)
+          test "${#mac_dmgs[@]}" -eq 1
+          test "${#mac_zips[@]}" -eq 1
+          test -s "${mac_dmgs[0]}"
+          unzip -tq "$windows_zip"
+          unzip -tq "${mac_zips[0]}"
+          unzip -Z1 "$windows_zip" | grep -Fx 'RedCard Studio.exe'
+          unzip -Z1 "$windows_zip" | grep -Fx 'dist/index.html'
+
+          sha256sum "$windows_zip" "${mac_dmgs[0]}" "${mac_zips[0]}" > SHA256SUMS.txt
+          cat > "$RUNNER_TEMP/redcard-release-notes.md" <<'NOTES'
+          ## 简体中文
+
+          下载桌面版，生成、编辑和导出小红书图文卡片。工作台支持简体中文和 English 界面。
+
+          - **Windows**：完整解压便携版 ZIP，将 `RedCard Studio.exe` 和 `dist` 保持在同一目录，然后双击 EXE。
+          - **macOS**：Apple 芯片与 Intel Mac 共用同一份通用版。打开 DMG，将 RedCard Studio 拖入「应用程序」。安装包未经过 Apple 公证，Gatekeeper 可能拦截首次打开。
+          - `SHA256SUMS.txt` 提供下载文件的 SHA-256 校验值。
+
+          ## English
+
+          Create, edit, and export Xiaohongshu carousel cards. The app supports English and Simplified Chinese.
+
+          - **Windows**: Extract the portable ZIP. Keep `RedCard Studio.exe` beside `dist`, then double-click the EXE.
+          - **macOS**: Open the universal DMG and drag RedCard Studio into Applications. This build supports Apple silicon and Intel Macs. It is not Apple-notarized, so Gatekeeper may block the first launch.
+          - See `SHA256SUMS.txt` for SHA-256 checksums.
+          NOTES
+
+          gh release create "$RELEASE_TAG" \
+            "$windows_zip" "${mac_dmgs[0]}" "${mac_zips[0]}" SHA256SUMS.txt \
+            --verify-tag --title "RedCard Studio $RELEASE_TAG" \
+            --notes-file "$RUNNER_TEMP/redcard-release-notes.md"
 
   build-mac:
     name: Build macOS DMG (.dmg / .zip)
