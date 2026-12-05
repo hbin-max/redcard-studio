@@ -72,6 +72,8 @@ Before exporting, align the claims on the cover, comparison, and verdict cards. 
 
 ## Desktop and mobile
 
+Download the Windows portable ZIP or universal macOS DMG from [GitHub Releases](https://github.com/hbin-max/redcard-studio/releases/latest).
+
 | Platform | How to run it |
 | --- | --- |
 | **Windows** | Use the browser app, a browser-installed PWA when offered, or the portable launcher from a matching [workflow artifact](https://github.com/hbin-max/redcard-studio/actions). Extract the complete artifact so the launcher can find the bundled web files. |

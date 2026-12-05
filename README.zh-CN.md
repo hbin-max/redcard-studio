@@ -72,6 +72,8 @@ npm run preview
 
 ## 桌面端与移动端
 
+Windows 便携版 ZIP 和 macOS 通用版 DMG 可在 [GitHub Releases](https://github.com/hbin-max/redcard-studio/releases/latest) 下载。
+
 | 平台 | 使用方式 |
 | --- | --- |
 | **Windows** | 在浏览器中使用，或在支持的浏览器中安装 PWA。也可以从 [GitHub Actions](https://github.com/hbin-max/redcard-studio/actions) 下载对应的便携版构建产物。完整解压并保持启动器与 `dist` 目录同级。 |
