@@ -143,13 +143,17 @@ jobs:
           mac_zips=(*-mac.zip)
           test "${#mac_dmgs[@]}" -eq 1
           test "${#mac_zips[@]}" -eq 1
-          test -s "${mac_dmgs[0]}"
+          mac_dmg="RedCard.Studio-${RELEASE_TAG#v}-universal.dmg"
+          mac_zip="RedCard.Studio-${RELEASE_TAG#v}-universal-mac.zip"
+          if [[ "${mac_dmgs[0]}" != "$mac_dmg" ]]; then mv -- "${mac_dmgs[0]}" "$mac_dmg"; fi
+          if [[ "${mac_zips[0]}" != "$mac_zip" ]]; then mv -- "${mac_zips[0]}" "$mac_zip"; fi
+          test -s "$mac_dmg"
           unzip -tq "$windows_zip"
-          unzip -tq "${mac_zips[0]}"
+          unzip -tq "$mac_zip"
           unzip -Z1 "$windows_zip" | grep -Fx 'RedCard Studio.exe'
           unzip -Z1 "$windows_zip" | grep -Fx 'dist/index.html'
 
-          sha256sum "$windows_zip" "${mac_dmgs[0]}" "${mac_zips[0]}" > SHA256SUMS.txt
+          sha256sum "$windows_zip" "$mac_dmg" "$mac_zip" > SHA256SUMS.txt
           cat > "$RUNNER_TEMP/redcard-release-notes.md" <<'NOTES'
           ## 简体中文
 
@@ -169,7 +173,7 @@ jobs:
           NOTES
 
           gh release create "$RELEASE_TAG" \
-            "$windows_zip" "${mac_dmgs[0]}" "${mac_zips[0]}" SHA256SUMS.txt \
+            "$windows_zip" "$mac_dmg" "$mac_zip" SHA256SUMS.txt \
             --verify-tag --title "RedCard Studio $RELEASE_TAG" \
             --notes-file "$RUNNER_TEMP/redcard-release-notes.md"
 
